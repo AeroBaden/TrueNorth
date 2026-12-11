@@ -183,6 +183,7 @@ interface DialProps {
   sunAzimuth: number | null;
   moonAzimuth: number | null;
   declination: number | null;
+  reference: 'mag' | 'true';
   referenceLabel: string;
   onSetLock: () => void;
 }
@@ -199,6 +200,7 @@ export function Dial({
   sunAzimuth,
   moonAzimuth,
   declination,
+  reference,
   referenceLabel,
   onSetLock,
 }: DialProps) {
@@ -218,13 +220,14 @@ export function Dial({
         : shortestDelta(heading, baseBearing);
   const hasHeading = heading != null;
 
-  // Azimuths arrive relative to true north; the rose is built from magnetic bearings.
+  // Azimuths arrive relative to true north. The card follows the selected
+  // reference, so the markers must use the same frame as the card.
   const markerAngle = (azimuth: number | null): number | null => {
     if (azimuth == null || !Number.isFinite(azimuth)) return null;
-    const magnetic = azimuth - (declination ?? 0);
-    if (fixedCard) return magnetic;
+    const frame = azimuth - (reference === 'mag' ? (declination ?? 0) : 0);
+    if (fixedCard) return frame;
     if (heading == null) return null;
-    return magnetic - heading;
+    return frame - heading;
   };
   const sunAngle = markerAngle(sunAzimuth);
   const moonAngle = markerAngle(moonAzimuth);
