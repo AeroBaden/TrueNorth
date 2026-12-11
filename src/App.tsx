@@ -167,7 +167,8 @@ export default function App() {
 
   const markBase = () => {
     if (!gps.fix) return;
-    setBase(setBase({ latitude: gps.fix.latitude, longitude: gps.fix.longitude });
+    const point: BasePoint = { latitude: gps.fix.latitude, longitude: gps.fix.longitude };
+    setBase(point);
     if (hapticsOn) void hapticTick();
   };
 
