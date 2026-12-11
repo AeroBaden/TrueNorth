@@ -1,0 +1,36 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="512"
+    android:viewportHeight="512">
+
+    <group
+        android:pivotX="256"
+        android:pivotY="256"
+        android:translateX="-16"
+        android:translateY="22">
+
+    <!-- Kept identical to drawable/ic_launcher_foreground.xml so the v24
+         qualifier cannot fall back to the old Capacitor robot icon. -->
+
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#3A3A3A"
+        android:strokeWidth="2"
+        android:pathData="M257,80 L257,110 M242,95 L272,95" />
+
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M148,124 L182,124 L182,380 L148,380 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M182,124 L364,380 L330,380 L148,124 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M330,210 L364,210 L364,380 L330,380 Z" />
+
+    <path
+        android:fillColor="#FF3B3B"
+        android:pathData="M346,88 L397,212 L346,178 L295,212 Z" />
+    </group>
+</vector>
