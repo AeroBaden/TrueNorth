@@ -2,6 +2,10 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Dial, type CompassStyle } from './components/Dial';
 import { Settings } from './components/Settings';
 import { GpsPanel } from './components/GpsPanel';
+import { Waypoints } from './components/Waypoints';
+import { TrackRadar } from './components/TrackRadar';
+import { Sos } from './components/Sos';
+import { Logo } from './components/Logo';
 import { useAppActive } from './hooks/useAppActive';
 import { useCompass } from './hooks/useCompass';
 import { useGps } from './hooks/useGps';
@@ -13,12 +17,13 @@ import { normalizeDeg, padDegrees, padTwo, shortestDelta } from './lib/angles';
 import { detectLang, STRINGS, type Lang } from './i18n';
 import {
   bearingDegrees,
-  distanceMeters,
-  type BasePoint,
   type CoordFormat,
   type UnitSystem,
+  type Waypoint,
 } from './lib/geo';
 import { formatSunBadge, getSunTimes } from './lib/sun';
+import { getMoonPosition, getSunPosition } from './lib/sky';
+import { isNative, setKeepAwake, updateWidgetHeading } from './lib/native';
 import type { Theme } from './theme';
 
 function SettingsIcon() {
@@ -47,6 +52,29 @@ function signedAngle(value: number): string {
   return `${sign}${String(Math.abs(rounded)).padStart(2, '0')}°`;
 }
 
+/** Moves a base mark from app version 1.0 into the waypoint list. */
+function initialWaypoints(): Waypoint[] {
+  try {
+    const raw = window.localStorage.getItem('truenorth.base');
+    if (!raw) return [];
+    const base = JSON.parse(raw) as { latitude?: number; longitude?: number } | null;
+    if (
+      base &&
+      Number.isFinite(base.latitude) &&
+      Number.isFinite(base.longitude) &&
+      base.latitude != null &&
+      base.longitude != null
+    ) {
+      return [
+        { id: 'base', name: 'Base', latitude: base.latitude, longitude: base.longitude },
+      ];
+    }
+  } catch {
+    /* ignore a broken legacy value */
+  }
+  return [];
+}
+
 export default function App() {
   const appActive = useAppActive();
   const [mode, setMode] = usePersistentState<'eco' | 'perf'>('truenorth.mode', 'eco');
@@ -62,7 +90,16 @@ export default function App() {
     'truenorth.coords',
     'decimal',
   );
-  const [base, setBase] = usePersistentState<BasePoint | null>('truenorth.base', null);
+  const [reference, setReference] = usePersistentState<'mag' | 'true'>('truenorth.reference', 'mag');
+  const [keepAwake, setKeepAwakeOn] = usePersistentState('truenorth.keepawake', false);
+  const [waypoints, setWaypoints] = usePersistentState<Waypoint[]>(
+    'truenorth.waypoints',
+    initialWaypoints,
+  );
+  const [activePointId, setActivePointId] = usePersistentState<string | null>(
+    'truenorth.waypoint',
+    null,
+  );
   const [sunNow, setSunNow] = useState(() => Date.now());
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [locked, setLocked] = useState<number | null>(null);
@@ -75,13 +112,13 @@ export default function App() {
   const aviation = compassStyle === 'aviation';
   const hasFix = gps.fix != null;
 
-  // The sunlight badge only needs a slow clock; the compass keeps its own rate.
+  // The sun, moon and sunlight badge only need a slow clock; the compass keeps its own rate.
   useEffect(() => {
-    if (!aviation || !hasFix) return;
+    if (!hasFix) return;
     setSunNow(Date.now());
     const id = window.setInterval(() => setSunNow(Date.now()), 30000);
     return () => window.clearInterval(id);
-  }, [aviation, hasFix]);
+  }, [hasFix]);
 
   const s = STRINGS[lang];
 
@@ -118,9 +155,17 @@ export default function App() {
     }
   }, [heading]);
 
+  const declination = online.declination ?? gps.fix?.declination ?? null;
+  const useTrue = reference === 'true' && declination != null;
+  const displayHeading =
+    heading != null && useTrue ? normalizeDeg(heading + (declination ?? 0)) : heading;
+  const trueHeading =
+    heading != null && declination != null ? normalizeDeg(heading + declination) : null;
+  const isLevel = tilt != null && Math.abs(tilt.pitch) <= 3 && Math.abs(tilt.roll) <= 3;
+
   const setBug = () => {
-    if (heading == null) return;
-    setLocked(Math.round(normalizeDeg(heading)) % 360);
+    if (displayHeading == null) return;
+    setLocked(Math.round(normalizeDeg(displayHeading)) % 360);
     if (hapticsOn) void hapticTick();
   };
 
@@ -129,7 +174,8 @@ export default function App() {
     if (hapticsOn) void hapticTick();
   };
 
-  const deviation = locked != null && heading != null ? shortestDelta(heading, locked) : null;
+  const deviation =
+    locked != null && displayHeading != null ? shortestDelta(displayHeading, locked) : null;
   const onCourse = deviation != null && Math.abs(deviation) < 0.5;
   const deviationText =
     deviation == null
@@ -138,19 +184,17 @@ export default function App() {
         ? '00°'
         : `${deviation > 0 ? '+' : '-'}${padTwo(deviation)}° ${deviation > 0 ? 'R' : 'L'}`;
   const scaleMark = 50 + (Math.max(-30, Math.min(30, deviation ?? 0)) / 30) * 50;
+  const reciprocal = displayHeading != null ? normalizeDeg(displayHeading + 180) : null;
 
-  const declination = online.declination ?? gps.fix?.declination ?? null;
-  const trueHeading =
-    heading != null && declination != null ? normalizeDeg(heading + declination) : null;
-  const isLevel = tilt != null && Math.abs(tilt.pitch) <= 3 && Math.abs(tilt.roll) <= 3;
-
-  const baseDistance =
-    base && gps.fix
-      ? distanceMeters(gps.fix.latitude, gps.fix.longitude, base.latitude, base.longitude)
-      : null;
+  const activePoint = waypoints.find((point) => point.id === activePointId) ?? waypoints[0] ?? null;
   const baseBearing =
-    base && gps.fix
-      ? bearingDegrees(gps.fix.latitude, gps.fix.longitude, base.latitude, base.longitude)
+    activePoint && gps.fix
+      ? bearingDegrees(
+          gps.fix.latitude,
+          gps.fix.longitude,
+          activePoint.latitude,
+          activePoint.longitude,
+        )
       : null;
 
   const dayKey = new Date(sunNow).toDateString();
@@ -165,17 +209,63 @@ export default function App() {
     [sunTimes, sunNow, lang],
   );
 
-  const markBase = () => {
+  const sunAzimuth = useMemo(() => {
+    if (!gps.fix) return null;
+    const position = getSunPosition(new Date(sunNow), gps.fix.latitude, gps.fix.longitude);
+    return position.altitude > -0.9 ? position.azimuth : null;
+  }, [gps.fix?.latitude, gps.fix?.longitude, sunNow]);
+
+  const moonAzimuth = useMemo(() => {
+    if (!gps.fix) return null;
+    const position = getMoonPosition(new Date(sunNow), gps.fix.latitude, gps.fix.longitude);
+    return position.altitude > -0.9 ? position.azimuth : null;
+  }, [gps.fix?.latitude, gps.fix?.longitude, sunNow]);
+
+  const addWaypoint = () => {
     if (!gps.fix) return;
-    const point: BasePoint = { latitude: gps.fix.latitude, longitude: gps.fix.longitude };
-    setBase(point);
+    const point: Waypoint = {
+      id: `${Date.now().toString(36)}`,
+      name: `${s.pointDefault} ${waypoints.length + 1}`,
+      latitude: gps.fix.latitude,
+      longitude: gps.fix.longitude,
+    };
+    setWaypoints((prev) => [...prev, point]);
+    setActivePointId(point.id);
     if (hapticsOn) void hapticTick();
   };
 
-  const clearBase = () => {
-    setBase(null);
+  const selectWaypoint = (id: string) => {
+    setActivePointId(id);
     if (hapticsOn) void hapticTick();
   };
+
+  const renameWaypoint = (id: string, name: string) => {
+    setWaypoints((prev) => prev.map((point) => (point.id === id ? { ...point, name } : point)));
+  };
+
+  const deleteWaypoint = (id: string) => {
+    setWaypoints((prev) => prev.filter((point) => point.id !== id));
+    if (activePointId === id) setActivePointId(null);
+    if (hapticsOn) void hapticTick();
+  };
+
+  // The home screen widget shows the last heading pushed from here.
+  const widgetHeading = useRef<number | null>(null);
+  widgetHeading.current = displayHeading;
+  useEffect(() => {
+    if (!isNative) return;
+    const id = window.setInterval(() => {
+      if (widgetHeading.current != null) void updateWidgetHeading(widgetHeading.current);
+    }, 4000);
+    return () => window.clearInterval(id);
+  }, []);
+
+  useEffect(() => {
+    void setKeepAwake(keepAwake && appActive);
+    return () => {
+      void setKeepAwake(false);
+    };
+  }, [keepAwake, appActive]);
 
   const tone =
     needsPermission || sensor === 'missing'
@@ -207,9 +297,26 @@ export default function App() {
     <div className="app" data-theme={theme}>
       <header className="top">
         <div className="brand">
-          <span className="brand__mark" aria-hidden="true" />
+          <Logo />
           <span className="brand__name">{s.appName}</span>
           <span className="brand__sub">{s.brandSub}</span>
+        </div>
+        <div className="ref" role="group" aria-label={s.heading}>
+          <button
+            type="button"
+            aria-pressed={!useTrue}
+            onClick={() => setReference('mag')}
+          >
+            MAG
+          </button>
+          <button
+            type="button"
+            aria-pressed={useTrue}
+            onClick={() => setReference('true')}
+            disabled={declination == null}
+          >
+            TRUE
+          </button>
         </div>
         <button
           type="button"
@@ -241,7 +348,7 @@ export default function App() {
 
         <div className="dial-wrap">
           <Dial
-            heading={heading}
+            heading={displayHeading}
             locked={locked}
             mode={mode}
             sensor={sensor}
@@ -249,6 +356,10 @@ export default function App() {
             lang={lang}
             baseBearing={baseBearing}
             sunBadge={sunBadge}
+            sunAzimuth={sunAzimuth}
+            moonAzimuth={moonAzimuth}
+            declination={declination}
+            referenceLabel={useTrue ? 'TRUE' : 'MAG'}
             onSetLock={setBug}
           />
 
@@ -277,7 +388,7 @@ export default function App() {
               type="button"
               className={`mini${locked != null ? ' mini--active' : ''}`}
               onClick={locked != null ? clearBug : setBug}
-              disabled={heading == null}
+              disabled={displayHeading == null}
             >
               {locked != null ? s.clear : s.set}
             </button>
@@ -307,6 +418,10 @@ export default function App() {
           ) : (
             <p className="course-hint">{s.tapToSet}</p>
           )}
+          <div className="course-back">
+            <span className="metric__label">{s.backBearing}</span>
+            <span className="course-back__deg">{reciprocal != null ? `${padDegrees(reciprocal)}°` : '—'}</span>
+          </div>
         </section>
 
         <section className="panel" aria-label={s.nav}>
@@ -347,14 +462,25 @@ export default function App() {
           satellites={satellites}
           units={units}
           coordFormat={coordFormat}
-          base={base}
           declination={declination}
           onlineSource={online.source}
-          baseDistance={baseDistance}
-          onMarkBase={markBase}
-          onClearBase={clearBase}
           onRefresh={() => void gps.refresh()}
         />
+
+        <Waypoints
+          lang={lang}
+          points={waypoints}
+          activeId={activePoint?.id ?? null}
+          fix={gps.fix}
+          onAdd={addWaypoint}
+          onSelect={selectWaypoint}
+          onDelete={deleteWaypoint}
+          onRename={renameWaypoint}
+        />
+
+        <TrackRadar lang={lang} enabled={appActive} />
+
+        <Sos lang={lang} />
       </main>
 
       <Settings
@@ -372,6 +498,8 @@ export default function App() {
         onCoordFormat={setCoordFormat}
         haptics={hapticsOn}
         onHaptics={setHapticsOn}
+        keepAwake={keepAwake}
+        onKeepAwake={setKeepAwakeOn}
         mode={mode}
         onMode={setMode}
         accuracy={accuracy}
