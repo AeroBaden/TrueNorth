@@ -58,6 +58,16 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/compass_widget_info" />
         </receiver>
+
+        <!-- Keeps the widget heading live while the app is closed. -->
+        <service
+            android:name=".CompassWidgetService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Live compass heading for the home screen widget" />
+        </service>
     </application>
 
     <!-- Permissions -->
@@ -66,6 +76,9 @@
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <!-- The compass is useful on devices without a magnetometer, GPS or barometer. -->
     <uses-feature android:name="android.hardware.sensor.compass" android:required="false" />

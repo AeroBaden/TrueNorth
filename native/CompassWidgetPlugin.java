@@ -12,11 +12,28 @@ import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 
 /**
- * Sends the current heading to every placed widget. Does nothing when no
- * widget exists.
+ * Sends the current heading to every placed widget and starts the live
+ * compass service. Does nothing when no widget exists.
  */
 @CapacitorPlugin(name = "CompassWidget")
 public class CompassWidgetPlugin extends Plugin {
+
+    @PluginMethod
+    public void start(PluginCall call) {
+        Context context = getContext();
+        AppWidgetManager manager = AppWidgetManager.getInstance(context);
+        int[] ids = manager.getAppWidgetIds(new ComponentName(context, CompassWidgetProvider.class));
+        if (ids.length > 0) {
+            CompassWidgetService.start(context);
+        }
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void stop(PluginCall call) {
+        CompassWidgetService.stop(getContext());
+        call.resolve();
+    }
 
     @PluginMethod
     public void update(PluginCall call) {
