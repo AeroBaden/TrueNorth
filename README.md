@@ -1,7 +1,7 @@
 # TrueNorth
 
 A minimal tactical compass for Android. Built with Capacitor, React and TypeScript.
-No account, no tracking and no cloud.
+No account and no tracking. All core features work offline.
 
 ## Features
 
@@ -14,6 +14,9 @@ No account, no tracking and no cloud.
 - **Aviation daylight badge**: sunset and the remaining VFR daylight until the
   end of civil twilight. Calculated from GPS coordinates and the device date,
   fully offline. Only shown in Aviation style.
+- **Online correction**: when a connection is available, sunset / civil twilight
+  and magnetic declination are refreshed from sunrise-sunset.org and NOAA/NCEI.
+  Without a connection the app uses its own offline models.
 - German and English UI, metric / imperial / both units, decimal or DMS coordinates.
 - Eco 10 Hz and Performance full-rate sensor modes.
 
@@ -43,11 +46,13 @@ The APK is written to `android/app/build/outputs/apk/debug/app-debug.apk`.
 GitHub Actions runs the same steps on every push and uploads `app-debug-apk`
 as a workflow artifact. See `.github/workflows/build-apk.yml`.
 
-## Offline
+## Offline first
 
-All compass, GPS and sunlight calculations run on the device. The app does not
-send data to a server. The offline sun model can differ from official tables by
-a few minutes. Displayed clock times use the device time zone.
+All compass, GPS, base and sunlight calculations run on the device. With a
+connection the app may send the current coordinates to sunrise-sunset.org and
+NOAA/NCEI to correct sun times and declination; no other data is sent and there
+is no account. Offline the built-in sun model is used, which can differ from
+official tables by a few minutes. Displayed clock times use the device time zone.
 
 ## Permissions
 

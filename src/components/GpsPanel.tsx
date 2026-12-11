@@ -15,6 +15,7 @@ import {
 } from '../lib/geo';
 import type { GnssSnapshot } from '../lib/gnss';
 import type { GpsStatus } from '../hooks/useGps';
+import type { OnlineSource } from '../hooks/useOnlineCorrection';
 
 const ERROR_KEY: Record<GpsErrorKind, 'locationDenied' | 'locationUnavailable' | 'noFix'> = {
   denied: 'locationDenied',
@@ -35,6 +36,8 @@ interface GpsPanelProps {
   coordFormat: CoordFormat;
   base: BasePoint | null;
   baseDistance: number | null;
+  declination: number | null;
+  onlineSource: OnlineSource;
   onMarkBase: () => void;
   onClearBase: () => void;
   onRefresh: () => void;
@@ -53,6 +56,8 @@ export function GpsPanel({
   coordFormat,
   base,
   baseDistance,
+  declination,
+  onlineSource,
   onMarkBase,
   onClearBase,
   onRefresh,
@@ -60,6 +65,14 @@ export function GpsPanel({
   const s = STRINGS[lang];
   const loading = status === 'loading';
   const altitude = fix?.altitude ?? null;
+  const onlineLabel =
+    onlineSource === 'online'
+      ? s.onlineNow
+      : onlineSource === 'pending'
+        ? s.syncing
+        : onlineSource === 'offline'
+          ? s.offlineNow
+          : null;
 
   const statusLabel = loading
     ? s.gnssAcquiring
@@ -127,8 +140,14 @@ export function GpsPanel({
         <div className="cell">
           <span className="cell__label">{s.declination}</span>
           <span className="cell__value">
-            {fix?.declination != null ? formatDeclination(fix.declination, lang) : '—'}
-            <span className="cell__sub">{s.magneticToTrue}</span>
+            {declination != null ? formatDeclination(declination, lang) : '—'}
+            <span
+              className="cell__sub"
+              style={onlineSource === 'online' ? { color: 'var(--accent)' } : undefined}
+            >
+              {s.magneticToTrue}
+              {onlineLabel ? ` · ${onlineLabel}` : ''}
+            </span>
           </span>
         </div>
       </div>
