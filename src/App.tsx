@@ -23,7 +23,12 @@ import {
 } from './lib/geo';
 import { formatSunBadge, getSunTimes } from './lib/sun';
 import { getMoonPosition, getSunPosition } from './lib/sky';
-import { isNative, setKeepAwake, updateWidgetHeading } from './lib/native';
+import {
+  isNative,
+  setKeepAwake,
+  startWidgetService,
+  updateWidgetHeading,
+} from './lib/native';
 import type { Theme } from './theme';
 
 function SettingsIcon() {
@@ -156,16 +161,18 @@ export default function App() {
   }, [heading]);
 
   const declination = online.declination ?? gps.fix?.declination ?? null;
-  const useTrue = reference === 'true' && declination != null;
-  const displayHeading =
-    heading != null && useTrue ? normalizeDeg(heading + (declination ?? 0)) : heading;
+  const useTrue = reference === 'true';
+  // The card, the course bug and the waypoint arrow all use the selected frame.
+  const frameOffset = useTrue ? (declination ?? 0) : 0;
+  const displayHeading = heading != null ? normalizeDeg(heading + frameOffset) : null;
   const trueHeading =
     heading != null && declination != null ? normalizeDeg(heading + declination) : null;
   const isLevel = tilt != null && Math.abs(tilt.pitch) <= 3 && Math.abs(tilt.roll) <= 3;
 
+  // The bug is stored as a magnetic bearing and shown in the selected frame.
   const setBug = () => {
-    if (displayHeading == null) return;
-    setLocked(Math.round(normalizeDeg(displayHeading)) % 360);
+    if (heading == null) return;
+    setLocked(Math.round(normalizeDeg(heading)) % 360);
     if (hapticsOn) void hapticTick();
   };
 
@@ -174,8 +181,11 @@ export default function App() {
     if (hapticsOn) void hapticTick();
   };
 
+  const lockedDisplay = locked != null ? normalizeDeg(locked + frameOffset) : null;
   const deviation =
-    locked != null && displayHeading != null ? shortestDelta(displayHeading, locked) : null;
+    lockedDisplay != null && displayHeading != null
+      ? shortestDelta(displayHeading, lockedDisplay)
+      : null;
   const onCourse = deviation != null && Math.abs(deviation) < 0.5;
   const deviationText =
     deviation == null
@@ -187,7 +197,7 @@ export default function App() {
   const reciprocal = displayHeading != null ? normalizeDeg(displayHeading + 180) : null;
 
   const activePoint = waypoints.find((point) => point.id === activePointId) ?? waypoints[0] ?? null;
-  const baseBearing =
+  const baseBearingTrue =
     activePoint && gps.fix
       ? bearingDegrees(
           gps.fix.latitude,
@@ -195,6 +205,10 @@ export default function App() {
           activePoint.latitude,
           activePoint.longitude,
         )
+      : null;
+  const baseBearing =
+    baseBearingTrue != null
+      ? normalizeDeg(baseBearingTrue - (useTrue ? 0 : (declination ?? 0)))
       : null;
 
   const dayKey = new Date(sunNow).toDateString();
@@ -254,6 +268,7 @@ export default function App() {
   widgetHeading.current = displayHeading;
   useEffect(() => {
     if (!isNative) return;
+    void startWidgetService();
     const id = window.setInterval(() => {
       if (widgetHeading.current != null) void updateWidgetHeading(widgetHeading.current);
     }, 4000);
@@ -309,12 +324,7 @@ export default function App() {
           >
             MAG
           </button>
-          <button
-            type="button"
-            aria-pressed={useTrue}
-            onClick={() => setReference('true')}
-            disabled={declination == null}
-          >
+          <button type="button" aria-pressed={useTrue} onClick={() => setReference('true')}>
             TRUE
           </button>
         </div>
@@ -349,7 +359,7 @@ export default function App() {
         <div className="dial-wrap">
           <Dial
             heading={displayHeading}
-            locked={locked}
+            locked={lockedDisplay}
             mode={mode}
             sensor={sensor}
             style={compassStyle}
@@ -359,6 +369,7 @@ export default function App() {
             sunAzimuth={sunAzimuth}
             moonAzimuth={moonAzimuth}
             declination={declination}
+            reference={useTrue ? 'true' : 'mag'}
             referenceLabel={useTrue ? 'TRUE' : 'MAG'}
             onSetLock={setBug}
           />
@@ -398,7 +409,9 @@ export default function App() {
               <div className="course">
                 <div className="metric">
                   <span className="metric__label">{s.bug}</span>
-                  <span className="metric__value">{padDegrees(locked)}°</span>
+                  <span className="metric__value">
+                    {lockedDisplay != null ? `${padDegrees(lockedDisplay)}°` : '—'}
+                  </span>
                 </div>
                 <div className="metric metric--right">
                   <span className="metric__label">
