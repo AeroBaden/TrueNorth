@@ -5,6 +5,7 @@ import { GpsPanel } from './components/GpsPanel';
 import { useAppActive } from './hooks/useAppActive';
 import { useCompass } from './hooks/useCompass';
 import { useGps } from './hooks/useGps';
+import { useOnlineCorrection } from './hooks/useOnlineCorrection';
 import { useSatellites } from './hooks/useSatellites';
 import { usePersistentState } from './hooks/usePersistentState';
 import { hapticTick } from './lib/haptics';
@@ -69,6 +70,7 @@ export default function App() {
   const { heading, hz, accuracy, sensor, tilt, needsPermission, permissionDenied, requestAccess } =
     useCompass(mode, appActive);
   const gps = useGps(appActive);
+  const online = useOnlineCorrection(appActive ? gps.fix : null);
   const satellites = useSatellites(appActive && gps.fix != null);
   const aviation = compassStyle === 'aviation';
   const hasFix = gps.fix != null;
@@ -137,7 +139,7 @@ export default function App() {
         : `${deviation > 0 ? '+' : '-'}${padTwo(deviation)}° ${deviation > 0 ? 'R' : 'L'}`;
   const scaleMark = 50 + (Math.max(-30, Math.min(30, deviation ?? 0)) / 30) * 50;
 
-  const declination = gps.fix?.declination ?? null;
+  const declination = online.declination ?? gps.fix?.declination ?? null;
   const trueHeading =
     heading != null && declination != null ? normalizeDeg(heading + declination) : null;
   const isLevel = tilt != null && Math.abs(tilt.pitch) <= 3 && Math.abs(tilt.roll) <= 3;
@@ -154,8 +156,10 @@ export default function App() {
   const dayKey = new Date(sunNow).toDateString();
   const sunTimes = useMemo(() => {
     if (!aviation || !gps.fix) return null;
-    return getSunTimes(new Date(sunNow), gps.fix.latitude, gps.fix.longitude);
-  }, [aviation, gps.fix?.latitude, gps.fix?.longitude, dayKey]);
+    return (
+      online.sunTimes ?? getSunTimes(new Date(sunNow), gps.fix.latitude, gps.fix.longitude)
+    );
+  }, [aviation, gps.fix?.latitude, gps.fix?.longitude, dayKey, online.sunTimes]);
   const sunBadge = useMemo(
     () => (sunTimes ? formatSunBadge(sunTimes, sunNow, lang) : null),
     [sunTimes, sunNow, lang],
@@ -163,7 +167,7 @@ export default function App() {
 
   const markBase = () => {
     if (!gps.fix) return;
-    setBase({ latitude: gps.fix.latitude, longitude: gps.fix.longitude });
+    setBase(y latitude: gps.fix.latitude, longitude: gps.fix.longitude });
     if (hapticsOn) void hapticTick();
   };
 
@@ -343,6 +347,8 @@ export default function App() {
           units={units}
           coordFormat={coordFormat}
           base={base}
+          declination={declination}
+          onlineSource={online.source}
           baseDistance={baseDistance}
           onMarkBase={markBase}
           onClearBase={clearBase}
