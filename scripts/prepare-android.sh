@@ -9,7 +9,7 @@ if [ ! -d android ]; then
 fi
 
 mkdir -p android/app/src/main/java/com/truenorth/app
-cp native/GnssPlugin.java native/MainActivity.java android/app/src/main/java/com/truenorth/app/
+cp native/*.java android/app/src/main/java/com/truenorth/app/
 cp native/AndroidManifest.xml android/app/src/main/AndroidManifest.xml
 
 npx cap sync android
