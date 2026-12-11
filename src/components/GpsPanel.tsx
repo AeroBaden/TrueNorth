@@ -4,10 +4,8 @@ import {
   formatAltitude,
   formatAltitudeSecondary,
   formatDeclination,
-  formatDistance,
   formatLatitude,
   formatLongitude,
-  type BasePoint,
   type CoordFormat,
   type GpsErrorKind,
   type GpsFix,
@@ -34,12 +32,8 @@ interface GpsPanelProps {
   satellites: GnssSnapshot | null;
   units: UnitSystem;
   coordFormat: CoordFormat;
-  base: BasePoint | null;
-  baseDistance: number | null;
   declination: number | null;
   onlineSource: OnlineSource;
-  onMarkBase: () => void;
-  onClearBase: () => void;
   onRefresh: () => void;
 }
 
@@ -54,12 +48,8 @@ export function GpsPanel({
   satellites,
   units,
   coordFormat,
-  base,
-  baseDistance,
   declination,
   onlineSource,
-  onMarkBase,
-  onClearBase,
   onRefresh,
 }: GpsPanelProps) {
   const s = STRINGS[lang];
@@ -150,21 +140,6 @@ export function GpsPanel({
             </span>
           </span>
         </div>
-      </div>
-
-      <div className="base-row">
-        <span className="panel__title">{s.baseLabel}</span>
-        <span className={`base-row__value${base ? '' : ' is-empty'}`}>
-          {base ? (baseDistance != null ? formatDistance(baseDistance) : '—') : '—'}
-        </span>
-        <button
-          type="button"
-          className="mini"
-          onClick={base ? onClearBase : onMarkBase}
-          disabled={!base && !fix}
-        >
-          {base ? s.clearBase : s.markBase}
-        </button>
       </div>
 
       {satellites && satellites.total > 0 && (
