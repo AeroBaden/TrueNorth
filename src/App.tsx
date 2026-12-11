@@ -268,12 +268,18 @@ export default function App() {
   widgetHeading.current = displayHeading;
   useEffect(() => {
     if (!isNative) return;
-    void startWidgetService();
     const id = window.setInterval(() => {
       if (widgetHeading.current != null) void updateWidgetHeading(widgetHeading.current);
     }, 4000);
     return () => window.clearInterval(id);
   }, []);
+
+  // Start the widget service every time the app comes back to the front.
+  // A widget that was added while the app was in the background needs this.
+  useEffect(() => {
+    if (!isNative || !appActive) return;
+    void startWidgetService();
+  }, [appActive]);
 
   useEffect(() => {
     void setKeepAwake(keepAwake && appActive);
