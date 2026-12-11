@@ -11,6 +11,7 @@ interface KeepAwakePlugin {
 
 interface WidgetPlugin {
   update(options: { heading: number }): Promise<void>;
+  start(): Promise<void>;
 }
 
 const Torch = registerPlugin<TorchPlugin>('Torch');
@@ -49,6 +50,16 @@ export async function setKeepAwake(on: boolean): Promise<void> {
     await KeepAwake.set({ on });
   } catch {
     /* plugin missing: the web keeps its default behaviour */
+  }
+}
+
+/** Starts the live compass service behind the home screen widget. */
+export async function startWidgetService(): Promise<void> {
+  if (!isNative) return;
+  try {
+    await CompassWidget.start();
+  } catch {
+    /* no widget service on this platform */
   }
 }
 

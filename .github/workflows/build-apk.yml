@@ -67,27 +67,26 @@ jobs:
           retention-days: 30
 
       - name: Rename APK for release
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk TrueNorth-v1.1.0.apk
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk TrueNorth-v1.1.1.apk
 
       - name: Publish release
         if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.1.0
-          name: TrueNorth 1.1.0
+          tag_name: v1.1.1
+          name: TrueNorth 1.1.1
           body: |
-            TrueNorth 1.1.0 — debug build for Android.
+            TrueNorth 1.1.1 — debug build for Android.
 
-            - New app icon: white N with a red north arrow
-            - MAG / TRUE heading toggle with offline declination
-            - Back bearing (180° reciprocal) in the course panel
-            - Sun and moon markers on the compass rose
-            - Named waypoints with distance and direction, amber pointer
-            - Quick Settings tile and home screen widget
-            - Keep screen on for cockpit and boat use
-            - SOS torch: international Morse code, screen flash as fallback
-            - Track recorder: offline breadcrumb trail every 5 seconds
+            - Fixed MAG / TRUE: the card, the course bug and the waypoint
+              arrow now use the same reference as the heading
+            - TRUE works without a GPS fix and corrects itself when the
+              declination arrives
+            - Fixed app icon: the N and the red arrow no longer overlap
+            - New live compass widget: the rose turns with the device and
+              shows the heading while the app is closed
+            - Widget service stops when the last widget is removed
 
             Debug-signed. Open the APK on the Android device and allow
             "Install unknown apps".
-          files: TrueNorth-v1.1.0.apk
+          files: TrueNorth-v1.1.1.apk

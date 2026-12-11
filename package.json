@@ -1,7 +1,7 @@
 {
   "name": "truenorth",
   "private": true,
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "TrueNorth — ultra-lightweight compass for trail, aviation and marine navigation",
   "type": "module",
   "scripts": {
