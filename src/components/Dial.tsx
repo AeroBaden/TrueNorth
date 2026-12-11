@@ -146,6 +146,31 @@ const Rose = memo(function Rose({ style, lang }: { style: CompassStyle; lang: La
   );
 });
 
+function SunMark() {
+  return (
+    <g className="sky-mark sky-mark--sun">
+      <circle className="sky-mark__halo" cx="200" cy="43" r="8" />
+      <circle className="sky-mark__body" cx="200" cy="43" r="2.4" />
+      <g className="sky-mark__rays">
+        <line x1="200" y1="35.8" x2="200" y2="37.8" />
+        <line x1="200" y1="48.2" x2="200" y2="50.2" />
+        <line x1="192.8" y1="43" x2="194.8" y2="43" />
+        <line x1="205.2" y1="43" x2="207.2" y2="43" />
+      </g>
+    </g>
+  );
+}
+
+function MoonMark() {
+  return (
+    <g className="sky-mark sky-mark--moon">
+      <circle className="sky-mark__halo" cx="200" cy="43" r="8" />
+      <circle className="sky-mark__body" cx="199.6" cy="43" r="4.4" />
+      <circle className="sky-mark__bite" cx="202.4" cy="42.2" r="4" />
+    </g>
+  );
+}
+
 interface DialProps {
   heading: number | null;
   locked: number | null;
@@ -155,6 +180,10 @@ interface DialProps {
   lang: Lang;
   baseBearing: number | null;
   sunBadge: SunBadge | null;
+  sunAzimuth: number | null;
+  moonAzimuth: number | null;
+  declination: number | null;
+  referenceLabel: string;
   onSetLock: () => void;
 }
 
@@ -167,6 +196,10 @@ export function Dial({
   lang,
   baseBearing,
   sunBadge,
+  sunAzimuth,
+  moonAzimuth,
+  declination,
+  referenceLabel,
   onSetLock,
 }: DialProps) {
   const s = STRINGS[lang];
@@ -184,6 +217,17 @@ export function Dial({
         ? baseBearing
         : shortestDelta(heading, baseBearing);
   const hasHeading = heading != null;
+
+  // Azimuths arrive relative to true north; the rose is built from magnetic bearings.
+  const markerAngle = (azimuth: number | null): number | null => {
+    if (azimuth == null || !Number.isFinite(azimuth)) return null;
+    const magnetic = azimuth - (declination ?? 0);
+    if (fixedCard) return magnetic;
+    if (heading == null) return null;
+    return magnetic - heading;
+  };
+  const sunAngle = markerAngle(sunAzimuth);
+  const moonAngle = markerAngle(moonAzimuth);
 
   const label =
     heading != null
@@ -219,6 +263,17 @@ export function Dial({
           <Rose style={style} lang={lang} />
         </g>
 
+        {sunAngle != null && (
+          <g transform={`rotate(${sunAngle} 200 200)`}>
+            <SunMark />
+          </g>
+        )}
+        {moonAngle != null && (
+          <g transform={`rotate(${moonAngle} 200 200)`}>
+            <MoonMark />
+          </g>
+        )}
+
         {fixedCard && heading != null && (
           <g
             className={`needle-group needle-group--${mode}`}
@@ -245,7 +300,10 @@ export function Dial({
       </svg>
 
       <div className="readout" aria-hidden="true">
-        <span className="readout__label">{s.heading}</span>
+        <span className="readout__label">
+          {s.heading}
+          <span className="readout__ref">· {referenceLabel}</span>
+        </span>
         <span className="readout__deg">
           {heading != null ? padDegrees(heading) : '---'}
           {heading != null && <span className="readout__unit">°</span>}
