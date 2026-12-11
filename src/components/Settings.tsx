@@ -25,6 +25,8 @@ interface SettingsProps {
   onCoordFormat: (format: CoordFormat) => void;
   haptics: boolean;
   onHaptics: (value: boolean) => void;
+  keepAwake: boolean;
+  onKeepAwake: (value: boolean) => void;
   mode: SensorMode;
   onMode: (mode: SensorMode) => void;
   accuracy: SensorAccuracy;
@@ -106,6 +108,8 @@ export function Settings({
   onCoordFormat,
   haptics,
   onHaptics,
+  keepAwake,
+  onKeepAwake,
   mode,
   onMode,
   accuracy,
@@ -337,9 +341,27 @@ export function Settings({
         </section>
 
         <section className="group">
+          <h2>{s.display}</h2>
+          <button
+            type="button"
+            className="option"
+            aria-pressed={keepAwake}
+            onClick={() => onKeepAwake(!keepAwake)}
+          >
+            <span className="option__body">
+              <span>{s.keepAwake}</span>
+              <span className="option__sub">{s.keepAwakeSub}</span>
+            </span>
+            <span className="switch" aria-hidden="true">
+              <i />
+            </span>
+          </button>
+        </section>
+
+        <section className="group">
           <h2>{s.about}</h2>
           <div className="about">
-            <strong>{s.appName} 1.0</strong>
+            <strong>{s.appName} 1.1</strong>
             <p>{s.aboutBody}</p>
           </div>
         </section>
