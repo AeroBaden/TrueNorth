@@ -4,8 +4,12 @@
     <string name="title_activity_main">TrueNorth</string>
     <string name="package_name">com.truenorth.app</string>
     <string name="custom_url_scheme">com.truenorth.app</string>
-    <string name="widget_name">TrueNorth</string>
-    <string name="widget_tap">TAP TO OPEN</string>
+    <string name="widget_name">TrueNorth compass</string>
+    <string name="widget_ref">MAG</string>
     <string name="widget_open">Open TrueNorth</string>
     <string name="widget_no_heading">---°</string>
+    <string name="widget_channel">Compass widget</string>
+    <string name="widget_channel_desc">Keeps the home screen compass live.</string>
+    <string name="widget_notification_title">TrueNorth</string>
+    <string name="widget_notification_text">Compass widget is live</string>
 </resources>
