@@ -6,6 +6,7 @@
     <string name="custom_url_scheme">com.truenorth.app</string>
     <string name="widget_name">TrueNorth compass</string>
     <string name="widget_ref">MAG</string>
+    <string name="widget_start">TAP TO START</string>
     <string name="widget_open">Open TrueNorth</string>
     <string name="widget_no_heading">---°</string>
     <string name="widget_channel">Compass widget</string>

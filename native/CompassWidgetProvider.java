@@ -56,6 +56,10 @@ public class CompassWidgetProvider extends AppWidgetProvider {
         SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         float heading = prefs.getFloat(KEY_HEADING, Float.NaN);
         views.setTextViewText(R.id.widget_heading, formatHeading(heading));
+        views.setTextViewText(
+            R.id.widget_hint,
+            Float.isNaN(heading) ? context.getString(R.string.widget_start) : context.getString(R.string.widget_ref)
+        );
         if (rose != null) {
             views.setImageViewBitmap(R.id.widget_rose, rose);
         }

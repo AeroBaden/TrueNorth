@@ -60,6 +60,11 @@ public class CompassWidgetPlugin extends Plugin {
             RemoteViews views = CompassWidgetProvider.buildViews(context);
             manager.updateAppWidget(id, views);
         }
+        if (ids.length > 0) {
+            // The widget may have been added while the app was already open,
+            // so start the live service on the next heading push.
+            CompassWidgetService.start(context);
+        }
 
         result.put("updated", ids.length);
         call.resolve(result);
