@@ -1,0 +1,182 @@
+/* ---------- logo, heading reference, sky markers, waypoints ---------- */
+
+.logo {
+  display: block;
+  flex: none;
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px var(--line);
+}
+
+.ref {
+  display: flex;
+  margin-left: auto;
+  border: 1px solid var(--line-strong);
+  flex: none;
+}
+
+.ref button {
+  padding: 5px 7px;
+  font: 600 8px/1 var(--mono);
+  letter-spacing: 0.12em;
+  color: var(--dim);
+}
+
+.ref button[aria-pressed='true'] {
+  background: var(--text);
+  color: var(--bg);
+}
+
+.ref button:disabled {
+  opacity: 0.3;
+}
+
+.top .icon-btn {
+  margin-left: 8px;
+}
+
+.readout__ref {
+  margin-left: 5px;
+  color: var(--faint);
+  letter-spacing: 0.1em;
+}
+
+.sky-mark__halo {
+  fill: var(--bg);
+}
+
+.sky-mark--sun .sky-mark__body,
+.sky-mark--sun .sky-mark__rays {
+  fill: var(--warn);
+  stroke: var(--warn);
+  stroke-width: 1.1;
+  stroke-linecap: round;
+}
+
+.sky-mark--moon .sky-mark__body {
+  fill: var(--text);
+}
+
+.sky-mark--moon .sky-mark__bite {
+  fill: var(--bg);
+}
+
+.course-back {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 7px;
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+}
+
+.course-back__deg {
+  font: 400 12px/1 var(--mono);
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.wp-list {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  border-top: 1px solid var(--line);
+}
+
+.wp {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.wp__select {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  flex: none;
+  color: var(--dim);
+}
+
+.wp__dot {
+  width: 7px;
+  height: 7px;
+  border: 1px solid currentColor;
+  transform: rotate(45deg);
+}
+
+.wp.is-active .wp__select {
+  color: var(--warn);
+}
+
+.wp.is-active .wp__dot {
+  background: var(--warn);
+  border-color: var(--warn);
+}
+
+.wp__name {
+  flex: 1;
+  min-width: 0;
+  padding: 2px 0;
+  border: 0;
+  border-bottom: 1px dashed transparent;
+  background: none;
+  color: var(--text);
+  font: 500 10px/1.4 var(--mono);
+  letter-spacing: 0.02em;
+}
+
+.wp__name:focus {
+  outline: none;
+  border-bottom-color: var(--accent);
+}
+
+.wp__dist {
+  flex: none;
+  font: 400 11px/1 var(--mono);
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.wp.is-active .wp__dist {
+  color: var(--warn);
+}
+
+.wp__brg {
+  width: 32px;
+  flex: none;
+  text-align: right;
+  font: 500 8px/1 var(--mono);
+  letter-spacing: 0.08em;
+  color: var(--dim);
+}
+
+.wp__del {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border: 1px solid transparent;
+  color: var(--dim);
+}
+
+.wp__del:active {
+  border-color: var(--line-strong);
+  color: var(--north);
+}
+
+.wp-empty {
+  margin: 8px 0 2px;
+  font: 400 9px/1.5 var(--mono);
+  color: var(--dim);
+}
+
+.wp-hint {
+  margin: 6px 0 0;
+  font: 400 8px/1.4 var(--mono);
+  color: var(--faint);
+}
