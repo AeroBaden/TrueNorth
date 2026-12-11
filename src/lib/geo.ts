@@ -17,6 +17,12 @@ export interface BasePoint {
   latitude: number;
   longitude: number;
 }
+
+/** A named target the compass can point at. Stored on the device. */
+export interface Waypoint extends BasePoint {
+  id: string;
+  name: string;
+}
 export type CoordFormat = 'decimal' | 'dms';
 
 export const UNIT_SYSTEMS: readonly UnitSystem[] = ['metric', 'imperial', 'both'];
